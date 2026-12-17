@@ -7,12 +7,13 @@ from tkinter import ttk, messagebox
 from nfq import api, wincred
 
 
-def bind_clipboard(entry, *, secret=False):
+def bind_entry_editing(entry, *, secret=False):
     actions = {} if secret else {
         ord("X"): ("Вырезать", "<<Cut>>"),
         ord("C"): ("Копировать", "<<Copy>>"),
     }
     actions[ord("V")] = ("Вставить", "<<Paste>>")
+    actions[ord("A")] = ("Выделить всё", "<<SelectAll>>")
     menu = tk.Menu(entry, tearoff=False)
     for label, sequence in actions.values():
         menu.add_command(label=label, command=lambda action=sequence: entry.event_generate(action))
@@ -62,7 +63,7 @@ def main():
         entry = ttk.Entry(box, width=57, show="*" if secret else "")
         entry.grid(row=row, column=1, sticky="ew", pady=4)
         entry.insert(0, str(value))
-        bind_clipboard(entry, secret=secret)
+        bind_entry_editing(entry, secret=secret)
         return entry
 
     host = field("IPv4 роутера", 2, old.get("host", ""))
