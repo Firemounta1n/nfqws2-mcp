@@ -7,6 +7,35 @@ from tkinter import ttk, messagebox
 from nfq import api, wincred
 
 
+def bind_clipboard(entry, *, secret=False):
+    actions = {} if secret else {
+        ord("X"): ("Вырезать", "<<Cut>>"),
+        ord("C"): ("Копировать", "<<Copy>>"),
+    }
+    actions[ord("V")] = ("Вставить", "<<Paste>>")
+    menu = tk.Menu(entry, tearoff=False)
+    for label, sequence in actions.values():
+        menu.add_command(label=label, command=lambda action=sequence: entry.event_generate(action))
+
+    def shortcut(event):
+        # Windows virtual-key codes for letter keys are independent of Tk's layout-dependent keysym.
+        action = actions.get(event.keycode)
+        if action is not None:
+            entry.event_generate(action[1])
+            return "break"
+
+    def context_menu(event):
+        entry.focus_set()
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
+
+    entry.bind("<Control-KeyPress>", shortcut)
+    entry.bind("<Control-Alt-KeyPress>", lambda event: None)  # Leave AltGr input to Tk.
+    entry.bind("<Button-3>", context_menu)
+
+
 def main():
     if os.name != "nt" or len(sys.argv) != 1:
         raise SystemExit("Используйте setup.cmd в Windows.")
@@ -23,7 +52,8 @@ def main():
         row=0, columnspan=2, sticky="w")
     ttk.Label(box, wraplength=500, text=(
         "Введите данные своей панели. Скопируйте отпечаток из доверенной консоли Entware "
-        "без названия алгоритма. Можно оставить двоеточия. Пароль root будет сохранён "
+        "без названия алгоритма. Можно оставить двоеточия. Вставить можно через Ctrl+V "
+        "или через меню правой кнопки мыши. Пароль root будет сохранён "
         "в Диспетчере учётных данных Windows.")).grid(
         row=1, columnspan=2, sticky="w", pady=12)
 
@@ -32,6 +62,7 @@ def main():
         entry = ttk.Entry(box, width=57, show="*" if secret else "")
         entry.grid(row=row, column=1, sticky="ew", pady=4)
         entry.insert(0, str(value))
+        bind_clipboard(entry, secret=secret)
         return entry
 
     host = field("IPv4 роутера", 2, old.get("host", ""))

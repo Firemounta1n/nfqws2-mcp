@@ -7,10 +7,32 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import check_setup as check
 from register_codex import config
+from setup_panel import bind_clipboard
+
+
+class ClipboardTests(unittest.TestCase):
+    def test_ctrl_v_uses_windows_keycode_with_a_cyrillic_keysym(self):
+        entry = Mock()
+        with patch("setup_panel.tk.Menu"):
+            bind_clipboard(entry)
+        shortcut = dict(call.args for call in entry.bind.call_args_list)["<Control-KeyPress>"]
+
+        self.assertEqual(shortcut(SimpleNamespace(keycode=ord("V"), keysym="Cyrillic_em")), "break")
+        entry.event_generate.assert_called_once_with("<<Paste>>")
+
+    def test_password_context_menu_offers_paste_only(self):
+        entry = Mock()
+        with patch("setup_panel.tk.Menu") as menu:
+            bind_clipboard(entry, secret=True)
+        menu.return_value.add_command.assert_called_once()
+        paste = menu.return_value.add_command.call_args.kwargs
+        self.assertEqual(paste["label"], "Вставить")
+        paste["command"]()
+        entry.event_generate.assert_called_once_with("<<Paste>>")
 
 
 class SetupTests(unittest.TestCase):
